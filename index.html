@@ -1,0 +1,340 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniPi Hub — AI Tools, Micro-Gigs & Agri-Connect</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 border-b border-emerald-800/40 backdrop-blur">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold text-emerald-400">OmniPi Hub</h1>
+        <p class="text-xs text-slate-400">AI Tools • Micro-Gigs • Agri-Connect (Pi Network)</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="piStatus" class="text-xs px-3 py-1.5 rounded-full bg-slate-800 text-amber-300 border border-amber-500/30">
+          Wallet Not Connected
+        </span>
+        <button id="connectPiBtn" onclick="connectPi()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2 rounded-lg transition">
+          Connect Pi Wallet
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    <!-- Navigation Tabs -->
+    <div class="grid grid-cols-3 gap-2 bg-slate-900 p-1.5 rounded-xl border border-slate-800">
+      <button onclick="switchTab('ai')" id="tab-ai" class="tab-btn py-2.5 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950">
+        AI & Agri-Vet
+      </button>
+      <button onclick="switchTab('gigs')" id="tab-gigs" class="tab-btn py-2.5 rounded-lg text-sm font-semibold text-slate-300 hover:bg-slate-800">
+        Micro-Gigs
+      </button>
+      <button onclick="switchTab('agri')" id="tab-agri" class="tab-btn py-2.5 rounded-lg text-sm font-semibold text-slate-300 hover:bg-slate-800">
+        Agri-Connect
+      </button>
+    </div>
+
+    <!-- TAB 1: AI TOOLS & AGRI-VET -->
+    <section id="section-ai" class="space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold text-emerald-300">AI Tools & Agri-Vet Advisor</h2>
+          <span id="toolPriceBadge" class="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-full">
+            Price: 0.2 Pi
+          </span>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-3">
+          <button type="button" onclick="selectTool('agri_vet', 0.2, this)" class="tool-card text-left p-3.5 rounded-xl border border-emerald-500 bg-emerald-950/40">
+            <div class="font-semibold text-emerald-300">Agri-Vet Advisor</div>
+            <div class="text-xs text-slate-400 mt-1">Livestock health, cattle care & farming • 0.2 Pi</div>
+          </button>
+          <button type="button" onclick="selectTool('translator', 0.1, this)" class="tool-card text-left p-3.5 rounded-xl border border-slate-700 bg-slate-950/60">
+            <div class="font-semibold text-slate-200">AI Translator</div>
+            <div class="text-xs text-slate-400 mt-1">English, French, Swahili, Kirundi, Bemba • 0.1 Pi</div>
+          </button>
+          <button type="button" onclick="selectTool('business_writer', 0.2, this)" class="tool-card text-left p-3.5 rounded-xl border border-slate-700 bg-slate-950/60">
+            <div class="font-semibold text-slate-200">Business Writer</div>
+            <div class="text-xs text-slate-400 mt-1">Ad copy, proposals & business plans • 0.2 Pi</div>
+          </button>
+        </div>
+
+        <textarea id="aiPrompt" rows="4" placeholder="Enter your question or prompt here (e.g., My cattle have fever and cough, what initial care steps should I take?)..."
+          class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-400"></textarea>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="payAndRunAI()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-xl transition">
+            Pay with Pi & Run AI
+          </button>
+          <button onclick="testDemoAI()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm px-4 py-2.5 rounded-xl transition">
+            Try Free Demo
+          </button>
+        </div>
+
+        <div id="aiOutputBox" class="hidden bg-slate-950 border border-emerald-800/50 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-400">AI Response</span>
+            <button onclick="copyAIResult()" class="text-xs text-slate-300 hover:text-white underline">Copy</button>
+          </div>
+          <pre id="aiOutputText" class="whitespace-pre-wrap text-sm text-slate-200 font-sans"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MICRO-GIGS -->
+    <section id="section-gigs" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-lg font-bold text-emerald-300">Post a Micro-Gig</h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <input id="gigTitle" type="text" placeholder="Gig Title (e.g., Translate 1-page product list)" class="rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+          <input id="gigReward" type="number" step="0.01" placeholder="Reward in Pi (e.g., 0.5)" class="rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm" />
+        </div>
+        <textarea id="gigDesc" rows="2" placeholder="Describe the task requirements clearly..." class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm"></textarea>
+        <button onclick="postGig()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm px-5 py-2.5 rounded-xl">
+          Publish Micro-Gig
+        </button>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-slate-200">Open Micro-Gigs</h3>
+          <button onclick="loadGigs()" class="text-xs text-emerald-400 hover:underline">Refresh</button>
+        </div>
+        <div id="gigsList" class="space-y-3 text-sm text-slate-300">Loading gigs...</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AGRI-CONNECT -->
+    <section id="section-agri" class="hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h2 class="text-lg font-bold text-emerald-300">Agri-Connect Marketplace</h2>
+        <div class="grid sm:grid-cols-3 gap-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1">
+            <div class="text-xs text-emerald-400 font-semibold">LIVESTOCK</div>
+            <div class="font-bold">Cattle Fattening & Breeding</div>
+            <p class="text-xs text-slate-400">Connect livestock farmers, feed suppliers, and buyers using Pi.</p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1">
+            <div class="text-xs text-emerald-400 font-semibold">CROPS & GRAINS</div>
+            <div class="font-bold">Maize, Soybeans & Produce</div>
+            <p class="text-xs text-slate-400">Direct farm-to-market listings settled in Pi cryptocurrency.</p>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-1">
+            <div class="text-xs text-emerald-400 font-semibold">AGRO-VET</div>
+            <div class="font-bold">Veterinary Supplies & Inputs</div>
+            <p class="text-xs text-slate-400">Access veterinary guidance and trusted agricultural inputs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 bg-slate-900 border border-emerald-500 text-emerald-300 text-sm px-4 py-3 rounded-xl shadow-xl"></div>
+  </main>
+
+  <script>
+    // SUPABASE CONFIGURATION
+    const SUPABASE_URL = "https://iuvwadmeybikulpbkggv.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_Ua--40pkc6AM2kklECUoJA_tu9zvbNk";
+    const EDGE_FUNCTION_URL = "https://iuvwadmeybikulpbkggv.supabase.co/functions/v1/omnipi-backend";
+
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let selectedTool = "agri_vet";
+    let selectedPrice = 0.2;
+
+    if (window.Pi) {
+      Pi.init({ version: "2.0", sandbox: true });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 4000);
+    }
+
+    function switchTab(tab) {
+      ["ai", "gigs", "agri"].forEach(t => {
+        document.getElementById("section-" + t).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById("tab-" + t);
+        if (t === tab) {
+          btn.className = "tab-btn py-2.5 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950";
+        } else {
+          btn.className = "tab-btn py-2.5 rounded-lg text-sm font-semibold text-slate-300 hover:bg-slate-800";
+        }
+      });
+      if (tab === "gigs") loadGigs();
+    }
+
+    function selectTool(tool, price, cardEl) {
+      selectedTool = tool;
+      selectedPrice = price;
+      document.getElementById("toolPriceBadge").textContent = `Price: ${price} Pi`;
+      document.querySelectorAll(".tool-card").forEach(el => {
+        el.className = "tool-card text-left p-3.5 rounded-xl border border-slate-700 bg-slate-950/60";
+      });
+      cardEl.className = "tool-card text-left p-3.5 rounded-xl border border-emerald-500 bg-emerald-950/40";
+    }
+
+    async function connectPi() {
+      if (!window.Pi) {
+        showToast("Please open this app inside Pi Browser to connect your wallet.");
+        return;
+      }
+      try {
+        const scopes = ["username", "payments", "wallet_address"];
+        const auth = await Pi.authenticate(scopes, onIncompletePaymentFound);
+        currentUser = auth.user;
+        document.getElementById("piStatus").textContent = `@${currentUser.username}`;
+        document.getElementById("piStatus").className = "text-xs px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+
+        await sbClient.from("hub_users").upsert({
+          pi_uid: currentUser.uid,
+          pi_username: currentUser.username
+        }, { onConflict: "pi_uid" });
+
+        showToast(`Connected as @${currentUser.username}`);
+      } catch (e) {
+        showToast("Wallet connection failed: " + e.message);
+      }
+    }
+
+    function onIncompletePaymentFound(payment) {
+      console.log("Incomplete payment:", payment);
+    }
+
+    async function callEdgeFunction(payload) {
+      const res = await fetch(EDGE_FUNCTION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function payAndRunAI() {
+      const prompt = document.getElementById("aiPrompt").value.trim();
+      if (!prompt) return showToast("Please enter your question first.");
+      if (!window.Pi || !currentUser) return showToast("Please connect your Pi Wallet inside Pi Browser first.");
+
+      Pi.createPayment({
+        amount: selectedPrice,
+        memo: `OmniPi ${selectedTool}`,
+        metadata: { toolType: selectedTool }
+      }, {
+        onReadyForServerApproval: async (paymentId) => {
+          await callEdgeFunction({ action: "approve", paymentId });
+        },
+        onReadyForServerCompletion: async (paymentId, txid) => {
+          await callEdgeFunction({ action: "complete", paymentId, txid });
+          const aiRes = await callEdgeFunction({ action: "ask-ai", toolType: selectedTool, prompt });
+          displayAIResult(aiRes.reply || "No response returned.");
+
+          await sbClient.from("ai_requests").insert({
+            user_uid: currentUser.uid,
+            tool_type: selectedTool,
+            prompt_text: prompt,
+            ai_response: aiRes.reply || "",
+            amount_pi: selectedPrice,
+            payment_id: paymentId,
+            status: "completed"
+          });
+        },
+        onCancel: () => showToast("Payment cancelled."),
+        onError: (err) => showToast("Payment error: " + err.message)
+      });
+    }
+
+    async function testDemoAI() {
+      const prompt = document.getElementById("aiPrompt").value.trim();
+      if (!prompt) return showToast("Please enter a prompt to test.");
+      displayAIResult(
+        `[Demo Mode - ${selectedTool}]\nPrompt: ${prompt}\n\nInitial Guidance: Isolate any sick animal, monitor body temperature and hydration, and consult a licensed veterinary officer before administering antibiotics or dewormers.`
+      );
+    }
+
+    function displayAIResult(text) {
+      document.getElementById("aiOutputText").textContent = text;
+      document.getElementById("aiOutputBox").classList.remove("hidden");
+    }
+
+    function copyAIResult() {
+      navigator.clipboard.writeText(document.getElementById("aiOutputText").textContent);
+      showToast("Response copied to clipboard.");
+    }
+
+    async function postGig() {
+      const title = document.getElementById("gigTitle").value.trim();
+      const reward = parseFloat(document.getElementById("gigReward").value);
+      const description = document.getElementById("gigDesc").value.trim();
+      if (!title || !description || isNaN(reward)) {
+        return showToast("Please fill in title, reward, and description.");
+      }
+
+      const posterUid = currentUser ? currentUser.uid : "guest_demo";
+      const { error } = await sbClient.from("micro_gigs").insert({
+        poster_uid: posterUid,
+        title,
+        description,
+        reward_pi: reward,
+        status: "open"
+      });
+
+      if (error) return showToast("Error: " + error.message);
+      document.getElementById("gigTitle").value = "";
+      document.getElementById("gigReward").value = "";
+      document.getElementById("gigDesc").value = "";
+      showToast("Micro-Gig published!");
+      loadGigs();
+    }
+
+    async function loadGigs() {
+      const list = document.getElementById("gigsList");
+      const { data, error } = await sbClient
+        .from("micro_gigs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      if (error) {
+        list.textContent = "Failed to load gigs: " + error.message;
+        return;
+      }
+      if (!data || data.length === 0) {
+        list.textContent = "No open gigs yet. Be the first to post one!";
+        return;
+      }
+      list.innerHTML = data.map(g => `
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-start justify-between gap-3">
+          <div>
+            <div class="font-semibold text-emerald-300">${escapeHtml(g.title)}</div>
+            <div class="text-xs text-slate-400 mt-1">${escapeHtml(g.description)}</div>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 shrink-0">
+            ${g.reward_pi} Pi
+          </span>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+  </script>
+</body>
+</html>
